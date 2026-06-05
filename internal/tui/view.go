@@ -31,7 +31,11 @@ func renderPane(content, title string, width int) string {
 		top = b("╭" + strings.Repeat("─", inner) + "╮")
 	} else {
 		t := " " + title + " "
-		tLen := len([]rune(t)) // title is always ASCII; rune len == visual width
+		maxTitleVisual := inner - 1
+		if lipgloss.Width(t) > maxTitleVisual {
+			t = truncate(t, maxTitleVisual)
+		}
+		tLen := lipgloss.Width(t)
 		dashLen := inner - 1 - tLen
 		if dashLen < 0 {
 			dashLen = 0
@@ -67,11 +71,11 @@ func padRight(s string, width int) string {
 
 var (
 	// header
-	headerTitleStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#79c0ff"))
-	headerSubStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("#8b949e"))
+	headerTitleSt = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#79c0ff"))
+	headerSubSt   = lipgloss.NewStyle().Foreground(lipgloss.Color("#8b949e"))
 
 	// search bar
-	searchPromptStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#58a6ff"))
+	searchPromptSt = lipgloss.NewStyle().Foreground(lipgloss.Color("#58a6ff"))
 
 	// pane borders and titles
 	borderSt    = lipgloss.NewStyle().Foreground(lipgloss.Color("#30363d"))
@@ -133,7 +137,7 @@ func (m model) View() string {
 }
 
 func renderHeader() string {
-	return headerTitleStyle.Render("dredge") + " vault browser"
+	return headerTitleSt.Render("dredge") + " vault browser"
 }
 
 func renderSearchLine(m model) string {
