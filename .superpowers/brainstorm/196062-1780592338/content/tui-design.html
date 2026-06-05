@@ -1,0 +1,35 @@
+<h2>Proposed First TUI Design</h2>
+<p class="subtitle">Searchable vault browser with editor-backed add/edit and confirmed delete.</p>
+
+<div class="mockup">
+  <div class="mockup-header">dredge tui</div>
+  <div class="mockup-body">
+    <div class="mock-nav">↑/↓ move  / search  enter view/edit  ctrl+a add  ctrl+e edit  ctrl+d delete  q quit</div>
+    <input class="mock-input" value="/ github key" readonly>
+    <div style="display:flex;gap:18px;margin-top:14px;min-height:260px">
+      <div style="flex:1">
+        <div class="placeholder">&gt; [xKP] GitHub token <span style="opacity:.55">#keys #api</span></div>
+        <div class="placeholder">  [mNq] SSH config <span style="opacity:.55">#dotfiles</span></div>
+        <div class="placeholder">  [a7B] Deploy notes <span style="opacity:.55">#prod</span></div>
+        <div class="placeholder">  &lt;9Zp&gt; cert bundle <span style="opacity:.55">#binary</span></div>
+      </div>
+      <div style="flex:1.2;border-left:1px solid rgba(255,255,255,.12);padding-left:18px">
+        <div class="label">Preview</div>
+        <h3>GitHub token</h3>
+        <p style="opacity:.72">Text item preview is shown read-only. Binary items show filename, size, and modified time.</p>
+        <div class="placeholder">ghp_••••••••••••••••••••••••</div>
+      </div>
+    </div>
+    <div style="margin-top:14px;opacity:.7">Status: 4 items loaded · last action appears here · errors stay visible until next action</div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>Service Boundary</h3>
+  <p><code>internal/app</code> owns vault operations the TUI needs: authenticate once, load all items, search loaded items, add via existing editor flow, edit selected item, and delete selected item using existing trash behavior.</p>
+</div>
+
+<div class="section">
+  <h3>Not In First Version</h3>
+  <p>No clipboard shortcut, no in-TUI add form, no full command palette, and no broad CLI refactor beyond what the TUI needs.</p>
+</div>

@@ -28,6 +28,7 @@ func HandleHelp(args []string) error {
 			gohelp.Item("init, use", "Initialize or activate a vault", "dredge init /path/to/vault"),
 			gohelp.Item("lock", "Lock the vault (clears cached session key)"),
 			gohelp.Item("passwd", "Change vault password"),
+			gohelp.Item("tui, ui", "Open the interactive terminal UI"),
 		).
 		Section("Sync",
 			gohelp.Item("remote", "Wire a git remote to the active vault", "dredge remote owner/repo"),

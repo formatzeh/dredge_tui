@@ -16,6 +16,7 @@ import (
 	"github.com/DeprecatedLuar/dredge-cargo/internal/selfheal"
 	"github.com/DeprecatedLuar/dredge-cargo/internal/session"
 	"github.com/DeprecatedLuar/dredge-cargo/internal/storage"
+	"github.com/DeprecatedLuar/dredge-cargo/internal/tui"
 )
 
 const githubRepo = "DeprecatedLuar/dredge-cargo"
@@ -92,8 +93,8 @@ func resolveLucky(args []string) ([]string, error) {
 	return result, nil
 }
 
-func main() {
-	app := &cli.App{
+func newApp() *cli.App {
+	return &cli.App{
 		Name:  "dredge",
 		Usage: "Encrypted storage for secrets, credentials, and config files",
 		Flags: []cli.Flag{
@@ -158,6 +159,14 @@ func main() {
 				Usage:   "List all items",
 				Action: func(c *cli.Context) error {
 					return commands.HandleList(c.Args().Slice())
+				},
+			},
+			{
+				Name:    "tui",
+				Aliases: []string{"ui"},
+				Usage:   "Open the interactive terminal UI",
+				Action: func(c *cli.Context) error {
+					return tui.Run()
 				},
 			},
 			{
@@ -377,10 +386,29 @@ func main() {
 			// Check if this is a new session (no cached password)
 			isNewSession := !crypto.HasActiveSession()
 
+			// Determine the subcommand (empty string means no args → show help)
+			sub := c.Args().First()
+
+			// Commands that don't need vault access
+			passiveCommands := []string{"", "help", "h", "update", "up", "init", "use", "lock"}
+
+			contains := func(list []string, s string) bool {
+				for _, v := range list {
+					if v == s {
+						return true
+					}
+				}
+				return false
+			}
+
+			args := c.Args().Slice()
+			isTUIHelp := (sub == "tui" || sub == "ui") && (contains(args, "--help") || contains(args, "-h"))
+			isPassiveCommand := contains(passiveCommands, sub) || isTUIHelp
+
 			// If password provided via --password flag or DREDGE_PASSWORD env var,
 			// verify immediately and hard-error on failure — never fall back to prompt.
 			// If vault doesn't exist yet, store as pending (used once by GetKeyWithVerification).
-			if password := c.String("password"); password != "" {
+			if password := c.String("password"); password != "" && !isTUIHelp {
 				Debugf("Password provided via --password/DREDGE_PASSWORD")
 				if crypto.PasswordVerificationExists() {
 					key, err := crypto.DeriveKeyFromVault(password)
@@ -399,23 +427,6 @@ func main() {
 					isNewSession = true
 				}
 			}
-
-			// Determine the subcommand (empty string means no args → show help)
-			sub := c.Args().First()
-
-			// Commands that don't need vault access
-			passiveCommands := []string{"", "help", "h", "update", "up", "init", "use", "lock"}
-
-			contains := func(list []string, s string) bool {
-				for _, v := range list {
-					if v == s {
-						return true
-					}
-				}
-				return false
-			}
-
-			isPassiveCommand := contains(passiveCommands, sub)
 
 			// Run self-healing on new session (skip for passive commands — no vault access needed)
 			if isNewSession && !isPassiveCommand {
@@ -463,6 +474,11 @@ func main() {
 			return commands.HandleSearch(query, luckMode)
 		},
 	}
+
+}
+
+func main() {
+	app := newApp()
 
 	cli.HelpPrinter = func(_ io.Writer, _ string, _ interface{}) {
 		commands.HandleHelp(nil) //nolint

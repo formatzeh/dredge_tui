@@ -1,0 +1,72 @@
+<h2>What should the first dredge TUI optimize for?</h2>
+<p class="subtitle">Click an option in the browser if one feels right, then reply in the terminal with any notes.</p>
+
+<div class="cards">
+  <div class="card" data-choice="browse" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mockup">
+        <div class="mockup-header">Browse + Search</div>
+        <div class="mockup-body">
+          <input class="mock-input" value="github key" readonly>
+          <div style="display:flex;gap:16px;margin-top:14px">
+            <div style="flex:1">
+              <div class="placeholder">&gt; [xKP] GitHub token #keys #api</div>
+              <div class="placeholder">  [mNq] SSH config #dotfiles</div>
+              <div class="placeholder">  [a7B] Deploy notes #prod</div>
+            </div>
+            <div style="flex:1.2">
+              <h3>GitHub token</h3>
+              <p>Preview text item content here. Binary items show metadata only.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>A. Fast Vault Browser</h3>
+      <p>Search, list, select, preview, copy text content, and quit. Smallest reliable TUI.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="manage" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mockup">
+        <div class="mockup-header">Browse + Manage</div>
+        <div class="mockup-body">
+          <div class="mock-nav">/ search  enter view  c copy  e edit  d delete  s sync</div>
+          <div style="display:flex;gap:16px;margin-top:14px">
+            <div style="flex:1">
+              <div class="placeholder">&gt; [xKP] GitHub token #keys #api</div>
+              <div class="placeholder">  [mNq] SSH config #dotfiles</div>
+            </div>
+            <div style="flex:1.2">
+              <h3>Actions</h3>
+              <p>Preview plus copy, edit in $EDITOR, remove confirmation, sync status.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>B. Daily Driver</h3>
+      <p>Includes common mutating actions by calling shared app/command logic. More useful, more edge cases.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="full" onclick="toggleSelect(this)">
+    <div class="card-image">
+      <div class="mockup">
+        <div class="mockup-header">Full Command Palette</div>
+        <div class="mockup-body">
+          <input class="mock-input" value=":add new api key" readonly>
+          <div class="placeholder">add, edit, link, unlink, export, remote, push, pull, passwd...</div>
+          <div class="placeholder">modal forms and command workflows</div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>C. Full Interactive Shell</h3>
+      <p>Expose most dredge commands through TUI forms and palettes. Highest scope and risk.</p>
+    </div>
+  </div>
+</div>
