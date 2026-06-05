@@ -149,6 +149,38 @@ func TestEscLeavesSearchModeAndKeepsQueryAndFilteredResults(t *testing.T) {
 	}
 }
 
+func TestSearchModeCtrlUClearSearchRestoresFullList(t *testing.T) {
+	m := NewModel(testVault())
+	updated, _ := m.Update(keyRune('/'))
+	m = updated.(model)
+	for _, r := range "git" {
+		updated, _ = m.Update(keyRune(r))
+		m = updated.(model)
+	}
+	if len(m.entries) != 1 {
+		t.Fatalf("filtered entries len = %d, want 1", len(m.entries))
+	}
+
+	updated, cmd := m.Update(key(tea.KeyCtrlU))
+	m = updated.(model)
+
+	if cmd != nil {
+		t.Fatalf("ctrl+u cmd = %v, want nil", cmd)
+	}
+	if !m.searchMode || !m.input.Focused() {
+		t.Fatalf("ctrl+u left focused search mode")
+	}
+	if m.query != "" || m.input.Value() != "" {
+		t.Fatalf("query/input = %q/%q, want empty", m.query, m.input.Value())
+	}
+	if len(m.entries) != 2 {
+		t.Fatalf("entries len = %d, want full list len 2", len(m.entries))
+	}
+	if m.entries[0].ID != "gh1" || m.entries[1].ID != "ssh" {
+		t.Fatalf("entries = %#v, want full sorted list gh1, ssh", m.entries)
+	}
+}
+
 func TestActionDoneReappliesInactiveSearchQuery(t *testing.T) {
 	m := NewModel(testVault())
 	updated, _ := m.Update(keyRune('/'))
@@ -279,6 +311,17 @@ func TestViewShowsSearchNoResultsWithoutClearingQuery(t *testing.T) {
 	if m.query != "missing" {
 		t.Fatalf("query = %q, want missing", m.query)
 	}
+}
+
+func TestViewShowsClearSearchHelp(t *testing.T) {
+	m := NewModel(testVault())
+	m.width = 80
+	m.height = 24
+
+	view := m.View()
+
+	assertViewContains(t, view, "^U")
+	assertViewContains(t, view, "clear")
 }
 
 func TestViewShowsBinaryMetadataOnly(t *testing.T) {

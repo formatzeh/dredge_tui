@@ -116,6 +116,12 @@ func (m model) updateKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m, nil
 		case "ctrl+c":
 			return m, tea.Quit
+		case "ctrl+u":
+			m.input.SetValue("")
+			m.query = ""
+			m.entries = m.vault.List()
+			m.clampSelection()
+			return m, nil
 		case "up", "ctrl+p":
 			m.moveSelection(-1)
 			return m, nil

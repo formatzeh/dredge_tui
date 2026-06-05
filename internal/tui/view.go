@@ -88,7 +88,7 @@ var (
 	inactiveSt      = lipgloss.NewStyle().Foreground(lipgloss.Color("#8b949e"))
 	typeBadgeTextSt = lipgloss.NewStyle().Foreground(lipgloss.Color("#e3b341"))
 	typeBadgeBinSt  = lipgloss.NewStyle().Foreground(lipgloss.Color("#d29922"))
-	tagSt = lipgloss.NewStyle().Foreground(lipgloss.Color("#bc8cff"))
+	tagSt           = lipgloss.NewStyle().Foreground(lipgloss.Color("#bc8cff"))
 
 	// preview
 	previewIDSt    = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#79c0ff"))
@@ -442,6 +442,7 @@ func renderHelp(width int) string {
 
 	bindings := [][2]string{
 		{"/", "search"},
+		{"^U", "clear"},
 		{"↑↓", "move"},
 		{"↵", "edit"},
 		{"^A", "add"},
