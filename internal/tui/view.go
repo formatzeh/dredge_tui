@@ -162,13 +162,13 @@ func renderBody(m model, width, maxHeight int) string {
 	if maxHeight < 0 {
 		return renderList(m, width, -1) + "\n" + renderPreview(m, width, -1)
 	}
-	// Preview only appears when bodyHeight >= 7 (2 bordered panes + 1 separator).
+	// Preview appears when bodyHeight >= 7 (2×3-line bordered panes + 1 separator).
 	// Below that threshold, only the list is shown.
-	if maxHeight <= 7 {
+	if maxHeight < 7 {
 		return renderList(m, width, maxHeight)
 	}
 
-	listHeight := (maxHeight - 1 + 1) / 2
+	listHeight := maxHeight / 2
 	previewHeight := maxHeight - 1 - listHeight
 	list := renderList(m, width, listHeight)
 	preview := renderPreview(m, width, previewHeight)
@@ -306,7 +306,8 @@ func renderPreview(m model, width, maxHeight int) string {
 		rows = append(rows, strings.Repeat(" ", inner))
 
 		label := func(k, v string) string {
-			return padRight(previewLabelSt.Render(fmt.Sprintf("%-10s", k))+v, inner)
+			line := previewLabelSt.Render(fmt.Sprintf("%-10s", k)) + v
+			return padRight(truncate(line, inner), inner)
 		}
 
 		var typeVal string
