@@ -306,6 +306,8 @@ func renderStatus(m model, width int) string {
 		dot = dotConfirmSt.Render("●")
 		if entry, ok := m.selectedEntry(); ok {
 			msg = fmt.Sprintf("Delete %s? y to confirm, esc to cancel", entry.ID)
+		} else {
+			msg = m.status
 		}
 	case m.err != nil:
 		dot = dotErrorSt.Render("●")
