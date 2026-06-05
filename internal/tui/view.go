@@ -166,11 +166,22 @@ func renderBody(m model, width, maxHeight int) string {
 		return renderList(m, width, maxHeight)
 	}
 
-	listHeight := (maxHeight - 2 + 1) / 2
-	previewHeight := maxHeight - 2 - listHeight
+	// Each pane needs 2 border lines + content rows; separator costs 1 line.
+	// Give the list at least 3 lines (minimal bordered pane), rest to preview.
+	const sep = 1
+	const minPane = 3
+	half := (maxHeight - sep) / 2
+	if half < minPane {
+		half = minPane
+	}
+	listHeight := half
+	previewHeight := maxHeight - sep - listHeight
+	if previewHeight < 0 {
+		previewHeight = 0
+	}
 	list := renderList(m, width, listHeight)
 	preview := renderPreview(m, width, previewHeight)
-	return limitLines(list+"\n\n"+preview, maxHeight)
+	return limitLines(list+"\n"+preview, maxHeight)
 }
 
 func paneWidth(width int, preview bool) int {
@@ -184,39 +195,91 @@ func paneWidth(width int, preview bool) int {
 }
 
 func renderList(m model, width, maxHeight int) string {
-	lines := []string{"Items"}
+	if width <= 2 || maxHeight == 0 {
+		return ""
+	}
+	inner := width - 2
+	contentHeight := maxHeight - 2
+	if maxHeight < 0 {
+		contentHeight = -1
+	}
+	if contentHeight < 0 {
+		contentHeight = -1
+	}
+
+	var rows []string
 	if len(m.entries) == 0 {
 		if strings.TrimSpace(m.query) != "" {
-			return limitLines(joinBoundedLines(append(lines, fmt.Sprintf("No results for %q", m.query)), width), maxHeight)
+			rows = append(rows, padRight(inactiveSt.Render(fmt.Sprintf("No results for %q", m.query)), inner))
+		} else {
+			rows = append(rows, padRight(inactiveSt.Render("Your vault is empty"), inner))
+			rows = append(rows, padRight(inactiveSt.Render("Press ctrl+a to add your first item"), inner))
 		}
-		return limitLines(joinBoundedLines(append(lines, "Your vault is empty", "Press ctrl+a to add your first item"), width), maxHeight)
+	} else {
+		start, end := visibleEntryRange(len(m.entries), m.selected, contentHeight)
+		for i := start; i < end; i++ {
+			entry := m.entries[i]
+			var prefix string
+			if i == m.selected {
+				prefix = arrowSt.Render("▶") + " "
+			} else {
+				prefix = "  "
+			}
+			row := truncate(prefix+renderListEntry(entry, i == m.selected), inner)
+			row = padRight(row, inner)
+			if i == m.selected {
+				row = selRowBgSt.Render(row)
+			}
+			rows = append(rows, row)
+		}
 	}
 
-	start, end := visibleEntryRange(len(m.entries), m.selected, maxHeight-1)
-	for i := start; i < end; i++ {
-		entry := m.entries[i]
-		marker := " "
-		if i == m.selected {
-			marker = ">"
+	if contentHeight >= 0 {
+		for len(rows) < contentHeight {
+			rows = append(rows, strings.Repeat(" ", inner))
 		}
-		lines = append(lines, truncate(fmt.Sprintf("%s %s", marker, renderListEntry(entry)), width))
 	}
-	return limitLines(joinBoundedLines(lines, width), maxHeight)
+
+	title := "Items"
+	if len(m.entries) > 0 {
+		title = fmt.Sprintf("Items (%d)", len(m.entries))
+	}
+	return limitLines(renderPane(strings.Join(rows, "\n"), title, width), maxHeight)
 }
 
-func renderListEntry(entry app.ItemEntry) string {
+func renderListEntry(entry app.ItemEntry, selected bool) string {
 	if entry.Item == nil {
-		return entry.ID
+		if selected {
+			return selIDSt.Render(entry.ID)
+		}
+		return inactiveSt.Render(entry.ID)
 	}
-	tags := ""
-	if len(entry.Item.Tags) > 0 {
-		tags = " #" + strings.Join(entry.Item.Tags, " #")
+
+	var id, title string
+	if selected {
+		id = selIDSt.Render(entry.ID)
+		title = selTitleSt.Render(entry.Item.Title)
+	} else {
+		id = inactiveSt.Render(entry.ID)
+		title = inactiveSt.Render(entry.Item.Title)
 	}
-	kind := "text"
+
+	var badge string
 	if entry.Item.Type == storage.TypeBinary {
-		kind = "binary"
+		badge = typeBadgeBinSt.Render("[bin]")
+	} else {
+		badge = typeBadgeTextSt.Render("[text]")
 	}
-	return fmt.Sprintf("%s %s [%s]%s", entry.ID, entry.Item.Title, kind, tags)
+
+	row := id + "  " + title + "  " + badge
+	if len(entry.Item.Tags) > 0 {
+		tagParts := make([]string, len(entry.Item.Tags))
+		for i, t := range entry.Item.Tags {
+			tagParts[i] = tagSt.Render("#" + t)
+		}
+		row += "  " + strings.Join(tagParts, " ")
+	}
+	return row
 }
 
 func renderPreview(m model, width, maxHeight int) string {

@@ -360,7 +360,7 @@ func TestViewKeepsSelectedItemVisible(t *testing.T) {
 
 	view := m.View()
 
-	assertViewContains(t, view, "> id00")
+	assertViewContains(t, view, "id00")
 }
 
 func TestViewRespectsTinyTerminalHeights(t *testing.T) {
