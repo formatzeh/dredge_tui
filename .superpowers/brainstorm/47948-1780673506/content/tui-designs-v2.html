@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>dredge TUI Design Options</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0f1117;
+    color: #c9d1d9;
+    font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+    padding: 2rem 3rem 5rem;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #f0f6fc;
+    margin-bottom: 0.35rem;
+    letter-spacing: -0.02em;
+  }
+
+  .subtitle {
+    color: #8b949e;
+    font-size: 0.95rem;
+    margin-bottom: 2.5rem;
+  }
+
+  /* === CARD STACK === */
+  .cards {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  .card {
+    border-radius: 12px;
+    border: 2px solid #21262d;
+    background: #161b22;
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .card:hover {
+    border-color: #388bfd;
+    box-shadow: 0 0 0 3px rgba(56,139,253,0.15);
+    transform: translateY(-2px);
+  }
+
+  .card.selected {
+    border-color: #58a6ff;
+    box-shadow: 0 0 0 3px rgba(88,166,255,0.2);
+  }
+
+  .card.selected .selected-badge { display: inline-block; }
+
+  .selected-badge {
+    display: none;
+    background: #58a6ff;
+    color: #0d1117;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 20px;
+    letter-spacing: 0.03em;
+    margin-left: 0.5rem;
+    vertical-align: middle;
+  }
+
+  .card-label {
+    padding: 1rem 1.4rem 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    border-bottom: 1px solid #21262d;
+  }
+
+  .option-letter {
+    width: 24px;
+    height: 24px;
+    background: #21262d;
+    color: #8b949e;
+    border-radius: 5px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .card.selected .option-letter {
+    background: #58a6ff;
+    color: #0d1117;
+  }
+
+  .option-name {
+    font-size: 1rem;
+    font-weight: 600;
+    color: #f0f6fc;
+  }
+
+  /* === TERMINAL MOCKUP === */
+  .term-wrap {
+    padding: 1.2rem 1.4rem;
+    background: #0d1117;
+    overflow-x: auto;
+  }
+
+  .term {
+    font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'Menlo', 'Monaco', 'Consolas', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: pre;
+    color: #c9d1d9;
+    display: block;
+    min-width: 640px;
+  }
+
+  /* colour tokens */
+  .t-cyan   { color: #79c0ff; }
+  .t-blue   { color: #58a6ff; }
+  .t-green  { color: #56d364; }
+  .t-yellow { color: #e3b341; }
+  .t-orange { color: #d29922; }
+  .t-purple { color: #bc8cff; }
+  .t-gray   { color: #8b949e; }
+  .t-dim    { color: #484f58; }
+  .t-white  { color: #f0f6fc; }
+  .t-border { color: #30363d; }
+  .t-bord2  { color: #3d444d; }
+  .t-bold   { font-weight: 700; }
+
+  .t-sel    { background: #1c2d42; border-radius: 3px; }
+  .t-bar    { background: #161b22; }
+  .t-row    { display: block; }
+
+  /* === CARD DESCRIPTION === */
+  .card-desc {
+    padding: 0.9rem 1.4rem 1.1rem;
+    border-top: 1px solid #21262d;
+    display: flex;
+    align-items: flex-start;
+    gap: 1.2rem;
+  }
+
+  .card-desc p {
+    font-size: 0.84rem;
+    color: #8b949e;
+    line-height: 1.55;
+    flex: 1;
+  }
+
+  .tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    flex-shrink: 0;
+  }
+
+  .tag {
+    font-size: 0.72rem;
+    background: #21262d;
+    color: #8b949e;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .tag.blue   { background: #132036; color: #58a6ff; }
+  .tag.purple { background: #2d1e4a; color: #bc8cff; }
+  .tag.green  { background: #1a3d2b; color: #56d364; }
+
+  /* === FOOTER === */
+  #selection-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    padding: 0.85rem 3rem;
+    background: #161b22;
+    border-top: 1px solid #21262d;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.85rem;
+  }
+  #sel-text { color: #58a6ff; font-weight: 500; }
+  #sel-hint { color: #484f58; font-size: 0.78rem; }
+</style>
+</head>
+<body>
+
+<h1>dredge TUI — Design Options</h1>
+<p class="subtitle">Three visual directions. Click a card to select your preference.</p>
+
+<div class="cards">
+
+  <!-- ══════════════════════════════════════════
+       OPTION A — Clean Borders
+  ══════════════════════════════════════════ -->
+  <div class="card" data-choice="a" onclick="selectCard(this)">
+    <div class="card-label">
+      <div class="option-letter">A</div>
+      <span class="option-name">Clean Borders</span>
+      <span class="selected-badge">✓ Selected</span>
+    </div>
+
+    <div class="term-wrap"><code class="term"><span class="t-cyan t-bold">dredge</span><span class="t-gray"> vault browser</span>
+
+<span class="t-border">╭──</span><span class="t-dim"> / search items… </span><span class="t-border">──────────────────────────────────────────────────────────────╮</span>
+<span class="t-border">│</span>  <span class="t-blue">/</span> <span class="t-dim">press / to search                                                          </span><span class="t-border">│</span>
+<span class="t-border">╰────────────────────────────────────────────────────────────────────────────────╯</span>
+
+<span class="t-border">╭──</span><span class="t-white"> Items</span><span class="t-dim"> (4)</span><span class="t-border"> ─────────────────────────────╮  ╭──</span><span class="t-white"> Preview</span><span class="t-border"> ──────────────────────────────────────╮</span>
+<span class="t-border">│</span><span class="t-sel"> <span class="t-blue">▶</span> <span class="t-white t-bold">abc12</span>  <span class="t-white">API Keys</span>   <span class="t-dim">[text]</span>  <span class="t-purple">#work</span>          </span><span class="t-border">│  │</span>  <span class="t-cyan t-bold">abc12</span>  <span class="t-white t-bold">API Keys</span>                             <span class="t-border">│</span>
+<span class="t-border">│</span>   <span class="t-gray">def34</span>  <span class="t-gray">Database</span>   <span class="t-dim">[text]</span>  <span class="t-purple">#work</span>         <span class="t-border">│  │</span>                                              <span class="t-border">│</span>
+<span class="t-border">│</span>   <span class="t-gray">ghi56</span>  <span class="t-gray">SSH Key</span>    <span class="t-dim">[bin] </span>                <span class="t-border">│  │</span>  <span class="t-dim">Type     </span> <span class="t-yellow">text</span>                              <span class="t-border">│</span>
+<span class="t-border">│</span>   <span class="t-gray">jkl78</span>  <span class="t-gray">Notes</span>      <span class="t-dim">[text]</span>                <span class="t-border">│  │</span>  <span class="t-dim">Modified </span> 2024-01-15 14:32                  <span class="t-border">│</span>
+<span class="t-border">│</span>                                              <span class="t-border">│  │</span>  <span class="t-dim">Tags     </span> <span class="t-purple">#work</span>                             <span class="t-border">│</span>
+<span class="t-border">│</span>                                              <span class="t-border">│  │</span>                                              <span class="t-border">│</span>
+<span class="t-border">│</span>                                              <span class="t-border">│  │</span>  <span class="t-dim">Content (read-only)</span>                          <span class="t-border">│</span>
+<span class="t-border">│</span>                                              <span class="t-border">│  │</span>  <span class="t-green">OPENAI_KEY</span>=sk-abc123…                        <span class="t-border">│</span>
+<span class="t-border">│</span>                                              <span class="t-border">│  │</span>  <span class="t-green">STRIPE_KEY</span>=sk-live-xyz…                      <span class="t-border">│</span>
+<span class="t-border">╰──────────────────────────────────────────────╯  ╰──────────────────────────────────────────────╯</span>
+
+<span class="t-green">● </span><span class="t-gray">ready</span>
+<span class="t-dim">──────────────────────────────────────────────────────────────────────────────────</span>
+<span class="t-dim">/</span> <span class="t-gray">search</span>  <span class="t-dim">↑↓</span> <span class="t-gray">move</span>  <span class="t-dim">↵</span> <span class="t-gray">edit</span>  <span class="t-dim">^A</span> <span class="t-gray">add</span>  <span class="t-dim">^D</span> <span class="t-gray">delete</span>  <span class="t-dim">q</span> <span class="t-gray">quit</span>
+</code></div>
+
+    <div class="card-desc">
+      <p>Rounded lipgloss borders on every pane. Cyan header, blue selection arrow, purple tags, green content keys. The selected list row gets a blue-tint background fill.</p>
+      <div class="tag-list">
+        <span class="tag blue">rounded borders</span>
+        <span class="tag purple">colored tags</span>
+        <span class="tag green">row highlight</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       OPTION B — Minimal Accent
+  ══════════════════════════════════════════ -->
+  <div class="card" data-choice="b" onclick="selectCard(this)">
+    <div class="card-label">
+      <div class="option-letter">B</div>
+      <span class="option-name">Minimal Accent</span>
+      <span class="selected-badge">✓ Selected</span>
+    </div>
+
+    <div class="term-wrap"><code class="term">  <span class="t-white t-bold">dredge</span>  <span class="t-gray">vault browser</span>
+  <span class="t-dim">────────────────────────────────────────────────────────────────────────────────</span>
+
+  <span class="t-gray">/</span> <span class="t-dim">search items…</span>
+
+  <span class="t-dim">ITEMS                                              PREVIEW</span>
+  <span class="t-dim">───────────────────────────────────────────────────────────────────────────────</span>
+<span class="t-sel">  <span class="t-blue">❯</span> <span class="t-white t-bold">abc12</span>  <span class="t-white">API Keys</span>   <span class="t-yellow">text</span>  <span class="t-purple">#work</span>                                              </span>
+    <span class="t-gray">def34</span>  <span class="t-gray">Database</span>   <span class="t-yellow">text</span>  <span class="t-purple">#work</span>    <span class="t-dim">│</span>  <span class="t-cyan">abc12</span>  <span class="t-white">API Keys</span>
+    <span class="t-gray">ghi56</span>  <span class="t-gray">SSH Key</span>    <span class="t-orange">bin</span>           <span class="t-dim">│</span>
+    <span class="t-gray">jkl78</span>  <span class="t-gray">Notes</span>      <span class="t-yellow">text</span>          <span class="t-dim">│</span>  <span class="t-dim">type     </span><span class="t-yellow">text</span>
+                                      <span class="t-dim">│</span>  <span class="t-dim">modified </span>2024-01-15 14:32
+                                      <span class="t-dim">│</span>  <span class="t-dim">tags     </span><span class="t-purple">#work</span>
+                                      <span class="t-dim">│</span>
+                                      <span class="t-dim">│  content</span>
+                                      <span class="t-dim">│  ─────────────────────────────</span>
+                                      <span class="t-dim">│</span>  <span class="t-green">OPENAI_KEY</span>=sk-abc123…
+                                      <span class="t-dim">│</span>  <span class="t-green">STRIPE_KEY</span>=sk-live-xyz…
+
+  <span class="t-dim">────────────────────────────────────────────────────────────────────────────────</span>
+  <span class="t-green">●</span> <span class="t-gray">ready</span>
+  <span class="t-dim">/</span> <span class="t-gray">search</span> · <span class="t-dim">↑↓</span> <span class="t-gray">move</span> · <span class="t-dim">↵</span> <span class="t-gray">edit</span> · <span class="t-dim">^A</span> <span class="t-gray">add</span> · <span class="t-dim">^D</span> <span class="t-gray">delete</span> · <span class="t-dim">q</span> <span class="t-gray">quit</span>
+</code></div>
+
+    <div class="card-desc">
+      <p>No box borders. A thin rule separates sections; a single vertical bar divides list from preview. Hierarchy entirely through color — bright white for selected, dimmed gray for inactive rows.</p>
+      <div class="tag-list">
+        <span class="tag">borderless</span>
+        <span class="tag blue">color hierarchy</span>
+        <span class="tag">rule separator</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       OPTION C — Dashboard Bar
+  ══════════════════════════════════════════ -->
+  <div class="card" data-choice="c" onclick="selectCard(this)">
+    <div class="card-label">
+      <div class="option-letter">C</div>
+      <span class="option-name">Dashboard Bar</span>
+      <span class="selected-badge">✓ Selected</span>
+    </div>
+
+    <div class="term-wrap"><code class="term"><span class="t-bar">  <span class="t-cyan t-bold">dredge</span>  <span class="t-dim">vault browser</span>                                         <span class="t-dim">4 items</span>  </span>
+<span class="t-bord2">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</span>
+
+  <span class="t-gray">/</span> <span class="t-dim">search items…</span>
+
+  <span class="t-bord2">┌─</span><span class="t-white"> Items</span><span class="t-bord2"> ──────────────────────────────────────╮  ┌─</span><span class="t-white"> Preview</span><span class="t-bord2"> ────────────────────────────────────┐</span>
+  <span class="t-bord2">│</span><span class="t-sel"> <span class="t-blue">█</span> <span class="t-white t-bold">abc12</span>  <span class="t-white">API Keys</span>   <span class="t-dim">text</span>  <span class="t-purple">#work</span>             </span><span class="t-bord2">│  │</span>  <span class="t-cyan t-bold">abc12</span>  <span class="t-white t-bold">API Keys</span>                           <span class="t-bord2">│</span>
+  <span class="t-bord2">│</span>   <span class="t-gray">def34</span>  <span class="t-gray">Database</span>   <span class="t-dim">text</span>  <span class="t-purple">#work</span>            <span class="t-bord2">│  │</span>                                            <span class="t-bord2">│</span>
+  <span class="t-bord2">│</span>   <span class="t-gray">ghi56</span>  <span class="t-gray">SSH Key</span>    <span class="t-dim">bin</span>                   <span class="t-bord2">│  │</span>  <span class="t-dim">type     </span><span class="t-yellow">text</span>                              <span class="t-bord2">│</span>
+  <span class="t-bord2">│</span>   <span class="t-gray">jkl78</span>  <span class="t-gray">Notes</span>      <span class="t-dim">text</span>                  <span class="t-bord2">│  │</span>  <span class="t-dim">modified </span>2024-01-15 14:32                  <span class="t-bord2">│</span>
+  <span class="t-bord2">│</span>                                              <span class="t-bord2">│  │</span>  <span class="t-dim">tags     </span><span class="t-purple">#work</span>                             <span class="t-bord2">│</span>
+  <span class="t-bord2">│</span>                                              <span class="t-bord2">│  │</span>                                            <span class="t-bord2">│</span>
+  <span class="t-bord2">│</span>                                              <span class="t-bord2">│  │</span>  <span class="t-dim">content</span>                                    <span class="t-bord2">│</span>
+  <span class="t-bord2">│</span>                                              <span class="t-bord2">│  │</span>  <span class="t-green">OPENAI_KEY</span>=sk-abc123…                      <span class="t-bord2">│</span>
+  <span class="t-bord2">│</span>                                              <span class="t-bord2">│  │</span>  <span class="t-green">STRIPE_KEY</span>=sk-live-xyz…                    <span class="t-bord2">│</span>
+  <span class="t-bord2">└──────────────────────────────────────────────╯  └────────────────────────────────────────────┘</span>
+
+<span class="t-bord2">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</span>
+<span class="t-bar">  <span class="t-green">●</span> <span class="t-gray">ready</span>        <span class="t-dim">/</span> <span class="t-gray">search</span>  <span class="t-dim">↑↓</span> <span class="t-gray">move</span>  <span class="t-dim">↵</span> <span class="t-gray">edit</span>  <span class="t-dim">^A</span> <span class="t-gray">add</span>  <span class="t-dim">^D</span> <span class="t-gray">delete</span>  <span class="t-dim">q</span> <span class="t-gray">quit</span>  </span>
+</code></div>
+
+    <div class="card-desc">
+      <p>Filled top + bottom status bars (inverted background). A thick ━━━ rule separates the header from content. Pane borders use subtle box-drawing characters with the section title embedded in the top border.</p>
+      <div class="tag-list">
+        <span class="tag purple">header bar</span>
+        <span class="tag blue">footer bar</span>
+        <span class="tag green">titled pane borders</span>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /.cards -->
+
+<div id="selection-bar">
+  <span id="sel-text">No option selected yet</span>
+  <span id="sel-hint">Click a card to select — or just reply in the terminal</span>
+</div>
+
+<script>
+  let current = null;
+  function selectCard(el) {
+    if (current) current.classList.remove('selected');
+    el.classList.add('selected');
+    current = el;
+    const ch = el.dataset.choice.toUpperCase();
+    const nm = el.querySelector('.option-name').textContent;
+    document.getElementById('sel-text').textContent = `Option ${ch} selected: ${nm}`;
+    if (window.__recordEvent) window.__recordEvent({ type:'click', choice: el.dataset.choice, text: `${ch} - ${nm}` });
+  }
+</script>
+</body>
+</html>

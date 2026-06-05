@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>dredge TUI Design Options</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #0f1117;
+    color: #c9d1d9;
+    font-family: 'SF Pro Display', -apple-system, BlinkMacSystemFont, sans-serif;
+    padding: 2rem 3rem 4rem;
+    min-height: 100vh;
+  }
+
+  h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #f0f6fc;
+    margin-bottom: 0.35rem;
+    letter-spacing: -0.02em;
+  }
+
+  .subtitle {
+    color: #8b949e;
+    font-size: 0.95rem;
+    margin-bottom: 2.5rem;
+  }
+
+  /* === CARD GRID === */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin-bottom: 2.5rem;
+  }
+
+  .card {
+    border-radius: 12px;
+    border: 2px solid #21262d;
+    background: #161b22;
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s, transform 0.1s;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .card:hover {
+    border-color: #388bfd;
+    box-shadow: 0 0 0 3px rgba(56,139,253,0.15);
+    transform: translateY(-2px);
+  }
+
+  .card.selected {
+    border-color: #58a6ff;
+    box-shadow: 0 0 0 3px rgba(88,166,255,0.2);
+  }
+
+  .card.selected::after {
+    content: '✓ Selected';
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    background: #58a6ff;
+    color: #0d1117;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 20px;
+    letter-spacing: 0.03em;
+  }
+
+  .card-label {
+    padding: 1rem 1.2rem 0.6rem;
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    border-bottom: 1px solid #21262d;
+  }
+
+  .option-letter {
+    width: 22px;
+    height: 22px;
+    background: #21262d;
+    color: #8b949e;
+    border-radius: 5px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+  }
+
+  .card.selected .option-letter {
+    background: #58a6ff;
+    color: #0d1117;
+  }
+
+  .option-name {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #f0f6fc;
+  }
+
+  .card-preview {
+    padding: 1rem 0 0;
+  }
+
+  /* === TERMINAL MOCKUP === */
+  .term {
+    background: #0d1117;
+    font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'Menlo', 'Monaco', 'Consolas', monospace;
+    font-size: 11.5px;
+    line-height: 1.55;
+    padding: 1rem 1.1rem 1.1rem;
+    white-space: pre;
+    overflow-x: hidden;
+    color: #c9d1d9;
+    min-height: 280px;
+  }
+
+  /* colour palette for terminal spans */
+  .t-cyan    { color: #79c0ff; }
+  .t-blue    { color: #58a6ff; }
+  .t-green   { color: #56d364; }
+  .t-yellow  { color: #e3b341; }
+  .t-orange  { color: #d29922; }
+  .t-red     { color: #f85149; }
+  .t-purple  { color: #bc8cff; }
+  .t-gray    { color: #6e7681; }
+  .t-white   { color: #f0f6fc; }
+  .t-dim     { color: #484f58; }
+  .t-bold    { font-weight: 700; }
+  .t-italic  { font-style: italic; }
+
+  /* highlight row */
+  .t-hl      { background: #1f2937; display: inline-block; width: 100%; padding: 0 0.15em; border-radius: 3px; }
+  .t-hl-sel  { background: #1d3a5e; display: inline-block; width: 100%; padding: 0 0.15em; border-radius: 3px; }
+
+  /* border chars */
+  .t-border  { color: #30363d; }
+  .t-border2 { color: #3d444d; }
+
+  /* key badge */
+  .t-key {
+    background: #21262d;
+    color: #c9d1d9;
+    padding: 0 3px;
+    border-radius: 3px;
+    border: 1px solid #30363d;
+    font-size: 10px;
+  }
+
+  /* status bar */
+  .t-statusbar {
+    background: #161b22;
+    display: inline-block;
+    width: 100%;
+    padding: 0 0.15em;
+  }
+  .t-helpbar {
+    background: #0d1117;
+    display: inline-block;
+    width: 100%;
+    padding: 0 0.15em;
+  }
+
+  /* === CARD DESCRIPTION === */
+  .card-desc {
+    padding: 0.8rem 1.2rem 1rem;
+    border-top: 1px solid #21262d;
+  }
+
+  .card-desc p {
+    font-size: 0.82rem;
+    color: #8b949e;
+    line-height: 1.5;
+    margin-bottom: 0.4rem;
+  }
+
+  .card-desc p:last-child { margin-bottom: 0; }
+
+  .tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    margin-top: 0.5rem;
+  }
+
+  .tag {
+    font-size: 0.72rem;
+    background: #21262d;
+    color: #8b949e;
+    padding: 2px 7px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+
+  .tag.green { background: #1a3d2b; color: #56d364; }
+  .tag.blue  { background: #132036; color: #58a6ff; }
+  .tag.purple { background: #2d1e4a; color: #bc8cff; }
+
+  /* === SELECTION INDICATOR === */
+  #selection-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    padding: 0.9rem 3rem;
+    background: #161b22;
+    border-top: 1px solid #21262d;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: #8b949e;
+  }
+
+  #selection-text { color: #58a6ff; font-weight: 500; }
+  #selection-hint { color: #484f58; font-size: 0.78rem; }
+</style>
+</head>
+<body>
+
+<h1>dredge TUI — Design Options</h1>
+<p class="subtitle">Three visual directions for the vault browser. Click a card to select.</p>
+
+<div class="cards">
+
+  <!-- ═══════════════ OPTION A: Clean Borders ═══════════════ -->
+  <div class="card" data-choice="a" onclick="selectCard(this)">
+    <div class="card-label">
+      <div class="option-letter">A</div>
+      <span class="option-name">Clean Borders</span>
+    </div>
+
+    <div class="card-preview">
+      <div class="term"><span class="t-cyan t-bold">dredge</span><span class="t-gray"> vault browser</span>
+
+<span class="t-gray">╭─</span><span class="t-dim"> Search ──────────────────────────────</span><span class="t-gray">╮</span>
+<span class="t-gray">│</span> <span class="t-blue">/</span> <span class="t-gray">press / to search</span>                    <span class="t-gray">│</span>
+<span class="t-gray">╰──────────────────────────────────────────╯</span>
+
+<span class="t-gray">╭─</span><span class="t-white"> Items</span><span class="t-gray"> ─────────────────────╮  ╭─</span><span class="t-white"> Preview</span><span class="t-gray"> ─────────────────────────╮</span>
+<span class="t-gray">│</span><span class="t-hl-sel"><span class="t-blue"> ▶ </span><span class="t-white t-bold">abc12</span>  <span class="t-white">API Keys</span>  <span class="t-dim">[text]</span>  <span class="t-purple">#work</span>  </span><span class="t-gray">│  │</span> <span class="t-cyan t-bold">abc12</span> · API Keys                 <span class="t-gray">│</span>
+<span class="t-gray">│</span>   <span class="t-gray">def34</span>  <span class="t-gray">Database</span>  <span class="t-dim">[text]</span>  <span class="t-purple">#work</span>  <span class="t-gray">│  │</span>                                  <span class="t-gray">│</span>
+<span class="t-gray">│</span>   <span class="t-gray">ghi56</span>  <span class="t-gray">SSH Key</span>   <span class="t-dim">[bin]</span>          <span class="t-gray">│  │</span> <span class="t-dim">Type     </span> <span class="t-yellow">text</span>                    <span class="t-gray">│</span>
+<span class="t-gray">│</span>   <span class="t-gray">jkl78</span>  <span class="t-gray">Notes</span>     <span class="t-dim">[text]</span>         <span class="t-gray">│  │</span> <span class="t-dim">Modified </span> 2024-01-15 14:32         <span class="t-gray">│</span>
+<span class="t-gray">│</span>                               <span class="t-gray">│  │</span> <span class="t-dim">Tags     </span> <span class="t-purple">#work</span>                   <span class="t-gray">│</span>
+<span class="t-gray">│</span>                               <span class="t-gray">│  │</span>                                  <span class="t-gray">│</span>
+<span class="t-gray">│</span>                               <span class="t-gray">│  │</span> <span class="t-dim">Content</span>                          <span class="t-gray">│</span>
+<span class="t-gray">│</span>                               <span class="t-gray">│  │</span> <span class="t-green">OPENAI_KEY</span>=sk-abc123             <span class="t-gray">│</span>
+<span class="t-gray">╰───────────────────────────────╯  ╰──────────────────────────────────╯</span>
+
+<span class="t-statusbar"><span class="t-green">●</span> ready                                                                  </span>
+<span class="t-gray t-dim">╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌╌</span>
+<span class="t-dim"> /</span> <span class="t-gray">search</span>  <span class="t-dim">↑↓</span> <span class="t-gray">move</span>  <span class="t-dim">↵</span> <span class="t-gray">edit</span>  <span class="t-dim">^A</span> <span class="t-gray">add</span>  <span class="t-dim">^D</span> <span class="t-gray">del</span>  <span class="t-dim">q</span> <span class="t-gray">quit</span></div>
+    </div>
+
+    <div class="card-desc">
+      <p>Rounded lipgloss borders on every pane. Subdued color palette — cyan header, blue selection arrow, purple tags, green content values. Selection row uses a subtle blue tint background.</p>
+      <div class="tag-list">
+        <span class="tag blue">bordered panes</span>
+        <span class="tag purple">color-coded tags</span>
+        <span class="tag green">row highlight</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ OPTION B: Minimal Accent ═══════════════ -->
+  <div class="card" data-choice="b" onclick="selectCard(this)">
+    <div class="card-label">
+      <div class="option-letter">B</div>
+      <span class="option-name">Minimal Accent</span>
+    </div>
+
+    <div class="card-preview">
+      <div class="term"><span class="t-white t-bold">  dredge</span>  <span class="t-gray">vault browser</span>
+<span class="t-dim">  ────────────────────────────────────────────</span>
+
+  <span class="t-gray">/ </span><span class="t-dim">search...</span>
+
+  <span class="t-dim">ITEMS                              PREVIEW</span>
+  <span class="t-dim">──────────────────────────────────────────────</span>
+<span class="t-hl-sel"><span class="t-blue">  ❯ abc12</span>  <span class="t-white">API Keys</span>   <span class="t-yellow">text</span>  <span class="t-purple">#work</span>         </span>
+    <span class="t-gray">def34</span>  <span class="t-gray">Database</span>   <span class="t-yellow">text</span>  <span class="t-purple">#work</span>  <span class="t-dim">│</span>  <span class="t-cyan">abc12</span>  API Keys
+    <span class="t-gray">ghi56</span>  <span class="t-gray">SSH Key</span>    <span class="t-orange">bin</span>          <span class="t-dim">│</span>
+    <span class="t-gray">jkl78</span>  <span class="t-gray">Notes</span>      <span class="t-yellow">text</span>         <span class="t-dim">│</span>  <span class="t-dim">type     </span><span class="t-yellow">text</span>
+                               <span class="t-dim">│</span>  <span class="t-dim">modified </span>2024-01-15
+                               <span class="t-dim">│</span>  <span class="t-dim">tags     </span><span class="t-purple">#work</span>
+                               <span class="t-dim">│</span>
+                               <span class="t-dim">│  content</span>
+                               <span class="t-dim">│  ────────────────────</span>
+                               <span class="t-dim">│</span>  <span class="t-green">OPENAI_KEY</span>=sk-abc123
+
+  <span class="t-dim">────────────────────────────────────────────</span>
+  <span class="t-green">●</span> <span class="t-gray">ready</span>
+  <span class="t-dim">/</span> <span class="t-gray">search</span> · <span class="t-dim">↑↓</span> <span class="t-gray">move</span> · <span class="t-dim">↵</span> <span class="t-gray">edit</span> · <span class="t-dim">^A</span> <span class="t-gray">add</span> · <span class="t-dim">^D</span> <span class="t-gray">del</span> · <span class="t-dim">q</span> <span class="t-gray">quit</span></div>
+    </div>
+
+    <div class="card-desc">
+      <p>No box borders. Instead, a thin rule separates sections, with a single vertical bar between the list and preview columns. Relies entirely on color to convey hierarchy — bright for selected/active, dimmed for inactive rows.</p>
+      <div class="tag-list">
+        <span class="tag">no borders</span>
+        <span class="tag blue">color hierarchy</span>
+        <span class="tag">vertical rule divider</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ OPTION C: Dashboard ═══════════════ -->
+  <div class="card" data-choice="c" onclick="selectCard(this)">
+    <div class="card-label">
+      <div class="option-letter">C</div>
+      <span class="option-name">Dashboard Bar</span>
+    </div>
+
+    <div class="card-preview">
+      <div class="term"><span class="t-statusbar"><span class="t-cyan t-bold">  dredge</span>  <span class="t-dim">vault browser</span>                    <span class="t-dim">4 items</span>  </span>
+<span class="t-border">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</span>
+
+  <span class="t-dim">/ </span><span class="t-gray">search...</span>
+
+  <span class="t-border2">┌─ </span><span class="t-white">Items</span><span class="t-border2"> ─────────────────────┐  ┌─ </span><span class="t-white">Preview</span><span class="t-border2"> ──────────────────────┐</span>
+  <span class="t-border2">│</span><span class="t-hl-sel"><span class="t-blue"> █ abc12</span>  <span class="t-white">API Keys</span>  <span class="t-dim">text</span>  <span class="t-purple">#work</span> </span><span class="t-border2">│  │</span> <span class="t-cyan t-bold">abc12</span>  <span class="t-white">API Keys</span>            <span class="t-border2">│</span>
+  <span class="t-border2">│</span>   <span class="t-gray">def34</span>  <span class="t-gray">Database</span>  <span class="t-dim">text</span>  <span class="t-purple">#work</span> <span class="t-border2">│  │</span>                            <span class="t-border2">│</span>
+  <span class="t-border2">│</span>   <span class="t-gray">ghi56</span>  <span class="t-gray">SSH Key</span>   <span class="t-dim">bin</span>          <span class="t-border2">│  │</span> <span class="t-dim">type</span>     <span class="t-yellow">text</span>               <span class="t-border2">│</span>
+  <span class="t-border2">│</span>   <span class="t-gray">jkl78</span>  <span class="t-gray">Notes</span>     <span class="t-dim">text</span>         <span class="t-border2">│  │</span> <span class="t-dim">modified</span> 2024-01-15 14:32  <span class="t-border2">│</span>
+  <span class="t-border2">│</span>                               <span class="t-border2">│  │</span> <span class="t-dim">tags</span>     <span class="t-purple">#work</span>              <span class="t-border2">│</span>
+  <span class="t-border2">│</span>                               <span class="t-border2">│  │</span>                            <span class="t-border2">│</span>
+  <span class="t-border2">│</span>                               <span class="t-border2">│  │</span> <span class="t-dim">content</span>                    <span class="t-border2">│</span>
+  <span class="t-border2">│</span>                               <span class="t-border2">│  │</span> <span class="t-green">OPENAI_KEY</span>=sk-abc123       <span class="t-border2">│</span>
+  <span class="t-border2">└───────────────────────────────┘  └────────────────────────────┘</span>
+
+<span class="t-border">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</span>
+<span class="t-statusbar"><span class="t-green">●</span> <span class="t-gray">ready</span>           <span class="t-dim">/</span> <span class="t-gray">search</span>  <span class="t-dim">↑↓</span> <span class="t-gray">move</span>  <span class="t-dim">↵</span> <span class="t-gray">edit</span>  <span class="t-dim">^A</span> <span class="t-gray">add</span>  <span class="t-dim">q</span> <span class="t-gray">quit</span>  </span></div>
+    </div>
+
+    <div class="card-desc">
+      <p>Sticky top and bottom bars (inverted background). A thick ━ rule separates the header bar from the main content. Pane borders are subtle double-line style. Combined status + help in the footer bar.</p>
+      <div class="tag-list">
+        <span class="tag purple">header bar</span>
+        <span class="tag blue">footer bar</span>
+        <span class="tag green">pane borders</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div id="selection-bar">
+  <span id="selection-text">No option selected yet</span>
+  <span id="selection-hint">Click a card above to select — or just tell me in the terminal</span>
+</div>
+
+<script src="../../../../../../../.claude/skills/brainstorming/scripts/helper.js"></script>
+<script>
+  let selected = null;
+
+  function selectCard(el) {
+    if (selected) selected.classList.remove('selected');
+    el.classList.add('selected');
+    selected = el;
+    const choice = el.dataset.choice.toUpperCase();
+    const name = el.querySelector('.option-name').textContent;
+    document.getElementById('selection-text').textContent = `Option ${choice} selected: ${name}`;
+
+    // record event for the companion
+    if (window.__companion) {
+      window.__companion.record({ type: 'click', choice: el.dataset.choice, text: `Option ${choice} - ${name}` });
+    }
+  }
+</script>
+</body>
+</html>
