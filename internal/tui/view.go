@@ -195,7 +195,7 @@ func paneWidth(width int, preview bool) int {
 }
 
 func renderList(m model, width, maxHeight int) string {
-	if width <= 2 || maxHeight == 0 {
+	if width <= 2 || (maxHeight >= 0 && maxHeight <= 2) {
 		return ""
 	}
 	inner := width - 2
