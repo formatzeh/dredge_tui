@@ -15,7 +15,93 @@ const wideLayoutWidth = 100
 
 const ellipsis = "…"
 
-var titleStyle = lipgloss.NewStyle().Bold(true)
+// renderPane wraps content in a rounded border. width is the total output width
+// including border chars. title may be empty. Content lines must already be
+// truncated and padded to width-2.
+func renderPane(content, title string, width int) string {
+	if width <= 2 {
+		return content
+	}
+	inner := width - 2 // visual width between the ╭ and ╮ chars
+
+	b := func(s string) string { return borderSt.Render(s) }
+
+	var top string
+	if title == "" {
+		top = b("╭" + strings.Repeat("─", inner) + "╮")
+	} else {
+		t := " " + title + " "
+		tLen := len([]rune(t)) // title is always ASCII; rune len == visual width
+		dashLen := inner - 1 - tLen
+		if dashLen < 0 {
+			dashLen = 0
+		}
+		top = b("╭─") + paneTitleSt.Render(t) + b(strings.Repeat("─", dashLen)+"╮")
+	}
+	bottom := b("╰" + strings.Repeat("─", inner) + "╯")
+
+	lines := strings.Split(content, "\n")
+	var sb strings.Builder
+	sb.WriteString(top)
+	for _, line := range lines {
+		lw := lipgloss.Width(line)
+		pad := ""
+		if lw < inner {
+			pad = strings.Repeat(" ", inner-lw)
+		}
+		sb.WriteString("\n" + b("│") + line + pad + b("│"))
+	}
+	sb.WriteString("\n" + bottom)
+	return sb.String()
+}
+
+// padRight pads s with spaces on the right so lipgloss.Width(result) == width.
+// If s is already >= width, it is returned unchanged.
+func padRight(s string, width int) string {
+	w := lipgloss.Width(s)
+	if w >= width {
+		return s
+	}
+	return s + strings.Repeat(" ", width-w)
+}
+
+var (
+	// header
+	headerTitleStyle = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#79c0ff"))
+	headerSubStyle   = lipgloss.NewStyle().Foreground(lipgloss.Color("#8b949e"))
+
+	// search bar
+	searchPromptStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("#58a6ff"))
+
+	// pane borders and titles
+	borderSt    = lipgloss.NewStyle().Foreground(lipgloss.Color("#30363d"))
+	paneTitleSt = lipgloss.NewStyle().Foreground(lipgloss.Color("#f0f6fc"))
+
+	// list rows
+	arrowSt         = lipgloss.NewStyle().Foreground(lipgloss.Color("#58a6ff"))
+	selIDSt         = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#f0f6fc"))
+	selTitleSt      = lipgloss.NewStyle().Foreground(lipgloss.Color("#f0f6fc"))
+	inactiveSt      = lipgloss.NewStyle().Foreground(lipgloss.Color("#8b949e"))
+	typeBadgeTextSt = lipgloss.NewStyle().Foreground(lipgloss.Color("#e3b341"))
+	typeBadgeBinSt  = lipgloss.NewStyle().Foreground(lipgloss.Color("#d29922"))
+	tagSt           = lipgloss.NewStyle().Foreground(lipgloss.Color("#bc8cff"))
+	selRowBgSt      = lipgloss.NewStyle().Background(lipgloss.Color("#1c2d42"))
+
+	// preview
+	previewIDSt    = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#79c0ff"))
+	previewLabelSt = lipgloss.NewStyle().Foreground(lipgloss.Color("#484f58"))
+	contentKeySt   = lipgloss.NewStyle().Foreground(lipgloss.Color("#56d364"))
+
+	// status
+	dotReadySt   = lipgloss.NewStyle().Foreground(lipgloss.Color("#56d364"))
+	dotErrorSt   = lipgloss.NewStyle().Foreground(lipgloss.Color("#f85149"))
+	dotConfirmSt = lipgloss.NewStyle().Foreground(lipgloss.Color("#e3b341"))
+
+	// help bar
+	helpKeySt   = lipgloss.NewStyle().Foreground(lipgloss.Color("#484f58"))
+	helpDescSt  = lipgloss.NewStyle().Foreground(lipgloss.Color("#8b949e"))
+	separatorSt = lipgloss.NewStyle().Foreground(lipgloss.Color("#30363d"))
+)
 
 func (m model) View() string {
 	width := m.width
@@ -47,7 +133,7 @@ func (m model) View() string {
 }
 
 func renderHeader() string {
-	return titleStyle.Render("dredge") + " vault browser"
+	return headerTitleStyle.Render("dredge") + " vault browser"
 }
 
 func renderSearchLine(m model) string {
