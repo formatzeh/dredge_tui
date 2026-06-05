@@ -160,12 +160,14 @@ func renderBody(m model, width, maxHeight int) string {
 	}
 
 	if maxHeight < 0 {
-		return renderList(m, width, -1) + "\n\n" + renderPreview(m, width, -1)
+		return renderList(m, width, -1) + "\n" + renderPreview(m, width, -1)
 	}
 	if maxHeight <= 2 {
 		return renderList(m, width, maxHeight)
 	}
 
+	// Preview only appears when bodyHeight >= 7 (2 bordered panes + 1 separator).
+	// Below that threshold, only the list is shown.
 	// Each pane needs 2 border lines + content rows; separator costs 1 line.
 	// Give the list at least 3 lines (minimal bordered pane), rest to preview.
 	const sep = 1
@@ -201,9 +203,6 @@ func renderList(m model, width, maxHeight int) string {
 	inner := width - 2
 	contentHeight := maxHeight - 2
 	if maxHeight < 0 {
-		contentHeight = -1
-	}
-	if contentHeight < 0 {
 		contentHeight = -1
 	}
 
