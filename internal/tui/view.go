@@ -162,25 +162,14 @@ func renderBody(m model, width, maxHeight int) string {
 	if maxHeight < 0 {
 		return renderList(m, width, -1) + "\n" + renderPreview(m, width, -1)
 	}
-	if maxHeight <= 2 {
+	// Preview only appears when bodyHeight >= 7 (2 bordered panes + 1 separator).
+	// Below that threshold, only the list is shown.
+	if maxHeight <= 7 {
 		return renderList(m, width, maxHeight)
 	}
 
-	// Preview only appears when bodyHeight >= 7 (2 bordered panes + 1 separator).
-	// Below that threshold, only the list is shown.
-	// Each pane needs 2 border lines + content rows; separator costs 1 line.
-	// Give the list at least 3 lines (minimal bordered pane), rest to preview.
-	const sep = 1
-	const minPane = 3
-	half := (maxHeight - sep) / 2
-	if half < minPane {
-		half = minPane
-	}
-	listHeight := half
-	previewHeight := maxHeight - sep - listHeight
-	if previewHeight < 0 {
-		previewHeight = 0
-	}
+	listHeight := (maxHeight - 1 + 1) / 2
+	previewHeight := maxHeight - 1 - listHeight
 	list := renderList(m, width, listHeight)
 	preview := renderPreview(m, width, previewHeight)
 	return limitLines(list+"\n"+preview, maxHeight)
@@ -281,44 +270,92 @@ func renderListEntry(entry app.ItemEntry, selected bool) string {
 	return row
 }
 
+// colorContentLine styles KEY=value lines: the key name in green, rest unchanged.
+func colorContentLine(line string, innerWidth int) string {
+	if idx := strings.IndexByte(line, '='); idx > 0 {
+		key := contentKeySt.Render(line[:idx])
+		return truncate(key+line[idx:], innerWidth)
+	}
+	return truncate(line, innerWidth)
+}
+
 func renderPreview(m model, width, maxHeight int) string {
-	lines := []string{"Preview"}
+	if width <= 2 || (maxHeight >= 0 && maxHeight <= 2) {
+		return ""
+	}
+	inner := width - 2
+	contentHeight := maxHeight - 2
+	if maxHeight < 0 {
+		contentHeight = -1
+	}
+
+	var rows []string
+
 	entry, ok := m.selectedEntry()
 	if !ok {
 		if strings.TrimSpace(m.query) != "" {
-			return limitLines(joinBoundedLines(append(lines, "No item selected"), width), maxHeight)
+			rows = append(rows, padRight(inactiveSt.Render("No item selected"), inner))
+		} else {
+			rows = append(rows, padRight(inactiveSt.Render("Nothing to preview yet"), inner))
 		}
-		return limitLines(joinBoundedLines(append(lines, "Nothing to preview yet"), width), maxHeight)
-	}
-	if entry.Item == nil {
-		return limitLines(joinBoundedLines(append(lines, entry.ID), width), maxHeight)
+	} else if entry.Item == nil {
+		rows = append(rows, padRight(previewIDSt.Render(entry.ID), inner))
+	} else {
+		header := previewIDSt.Render(entry.ID) + "  " + selTitleSt.Render(entry.Item.Title)
+		rows = append(rows, padRight(header, inner))
+		rows = append(rows, strings.Repeat(" ", inner))
+
+		label := func(k, v string) string {
+			return padRight(previewLabelSt.Render(fmt.Sprintf("%-10s", k))+v, inner)
+		}
+
+		var typeVal string
+		if entry.Item.Type == storage.TypeBinary {
+			typeVal = typeBadgeBinSt.Render(string(entry.Item.Type))
+		} else {
+			typeVal = typeBadgeTextSt.Render(string(entry.Item.Type))
+		}
+		rows = append(rows, label("type", typeVal))
+
+		if !entry.Item.Modified.IsZero() {
+			rows = append(rows, label("modified", entry.Item.Modified.Format("2006-01-02 15:04")))
+		}
+		if len(entry.Item.Tags) > 0 {
+			tagParts := make([]string, len(entry.Item.Tags))
+			for i, t := range entry.Item.Tags {
+				tagParts[i] = tagSt.Render("#" + t)
+			}
+			rows = append(rows, label("tags", strings.Join(tagParts, " ")))
+		}
+
+		if entry.Item.Type == storage.TypeBinary {
+			// renderBinaryMetadata already starts with an empty line as a spacer
+			for _, line := range renderBinaryMetadata(entry.Item) {
+				rows = append(rows, padRight(inactiveSt.Render(truncate(line, inner)), inner))
+			}
+		} else {
+			rows = append(rows, strings.Repeat(" ", inner))
+			rows = append(rows, padRight(previewLabelSt.Render("content (read-only)"), inner))
+			content := strings.TrimRight(entry.Item.Content.Text, "\n")
+			if content == "" {
+				rows = append(rows, padRight(inactiveSt.Render("(empty text item)"), inner))
+			} else {
+				for _, line := range strings.Split(content, "\n") {
+					rows = append(rows, padRight(colorContentLine(line, inner), inner))
+				}
+			}
+		}
 	}
 
-	lines = append(lines,
-		fmt.Sprintf("ID: %s", entry.ID),
-		fmt.Sprintf("Title: %s", entry.Item.Title),
-		fmt.Sprintf("Type: %s", entry.Item.Type),
-	)
-	if len(entry.Item.Tags) > 0 {
-		lines = append(lines, "Tags: "+strings.Join(entry.Item.Tags, ", "))
-	}
-	if !entry.Item.Modified.IsZero() {
-		lines = append(lines, "Modified: "+entry.Item.Modified.Format("2006-01-02 15:04"))
+	if contentHeight >= 0 {
+		for len(rows) < contentHeight {
+			rows = append(rows, strings.Repeat(" ", inner))
+		}
+		rows = rows[:min(len(rows), contentHeight)]
 	}
 
-	if entry.Item.Type == storage.TypeBinary {
-		return limitLines(joinBoundedLines(append(lines, renderBinaryMetadata(entry.Item)...), width), maxHeight)
-	}
-
-	content := strings.TrimRight(entry.Item.Content.Text, "\n")
-	if content == "" {
-		content = "(empty text item)"
-	}
-	lines = append(lines, "", "Content (read-only):")
-	for _, line := range strings.Split(content, "\n") {
-		lines = append(lines, truncate(line, width))
-	}
-	return limitLines(joinBoundedLines(lines, width), maxHeight)
+	content := strings.Join(rows, "\n")
+	return limitLines(renderPane(content, "Preview", width), maxHeight)
 }
 
 func visibleEntryRange(length, selected, available int) (int, int) {
