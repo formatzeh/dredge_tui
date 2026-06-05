@@ -88,8 +88,7 @@ var (
 	inactiveSt      = lipgloss.NewStyle().Foreground(lipgloss.Color("#8b949e"))
 	typeBadgeTextSt = lipgloss.NewStyle().Foreground(lipgloss.Color("#e3b341"))
 	typeBadgeBinSt  = lipgloss.NewStyle().Foreground(lipgloss.Color("#d29922"))
-	tagSt           = lipgloss.NewStyle().Foreground(lipgloss.Color("#bc8cff"))
-	selRowBgSt      = lipgloss.NewStyle().Background(lipgloss.Color("#1c2d42"))
+	tagSt = lipgloss.NewStyle().Foreground(lipgloss.Color("#bc8cff"))
 
 	// preview
 	previewIDSt    = lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("#79c0ff"))
@@ -204,20 +203,18 @@ func renderList(m model, width, maxHeight int) string {
 			rows = append(rows, padRight(inactiveSt.Render("Press ctrl+a to add your first item"), inner))
 		}
 	} else {
+		selBg := lipgloss.Color("#1c2d42")
 		start, end := visibleEntryRange(len(m.entries), m.selected, contentHeight)
 		for i := start; i < end; i++ {
 			entry := m.entries[i]
 			var prefix string
 			if i == m.selected {
-				prefix = arrowSt.Render("▶") + " "
+				prefix = arrowSt.Background(selBg).Render("▶") + lipgloss.NewStyle().Background(selBg).Render(" ")
 			} else {
 				prefix = "  "
 			}
-			row := truncate(prefix+renderListEntry(entry, i == m.selected), inner)
+			row := truncate(prefix+renderListEntry(entry, i == m.selected, selBg), inner)
 			row = padRight(row, inner)
-			if i == m.selected {
-				row = selRowBgSt.Render(row)
-			}
 			rows = append(rows, row)
 		}
 	}
@@ -235,18 +232,23 @@ func renderList(m model, width, maxHeight int) string {
 	return limitLines(renderPane(strings.Join(rows, "\n"), title, width), maxHeight)
 }
 
-func renderListEntry(entry app.ItemEntry, selected bool) string {
+func renderListEntry(entry app.ItemEntry, selected bool, selBg lipgloss.TerminalColor) string {
+	spacer := "  "
+	if selected {
+		spacer = lipgloss.NewStyle().Background(selBg).Render("  ")
+	}
+
 	if entry.Item == nil {
 		if selected {
-			return selIDSt.Render(entry.ID)
+			return selIDSt.Background(selBg).Render(entry.ID)
 		}
 		return inactiveSt.Render(entry.ID)
 	}
 
 	var id, title string
 	if selected {
-		id = selIDSt.Render(entry.ID)
-		title = selTitleSt.Render(entry.Item.Title)
+		id = selIDSt.Background(selBg).Render(entry.ID)
+		title = selTitleSt.Background(selBg).Render(entry.Item.Title)
 	} else {
 		id = inactiveSt.Render(entry.ID)
 		title = inactiveSt.Render(entry.Item.Title)
@@ -254,18 +256,30 @@ func renderListEntry(entry app.ItemEntry, selected bool) string {
 
 	var badge string
 	if entry.Item.Type == storage.TypeBinary {
-		badge = typeBadgeBinSt.Render("[bin]")
+		if selected {
+			badge = typeBadgeBinSt.Background(selBg).Render("[bin]")
+		} else {
+			badge = typeBadgeBinSt.Render("[bin]")
+		}
 	} else {
-		badge = typeBadgeTextSt.Render("[text]")
+		if selected {
+			badge = typeBadgeTextSt.Background(selBg).Render("[text]")
+		} else {
+			badge = typeBadgeTextSt.Render("[text]")
+		}
 	}
 
-	row := id + "  " + title + "  " + badge
+	row := id + spacer + title + spacer + badge
 	if len(entry.Item.Tags) > 0 {
 		tagParts := make([]string, len(entry.Item.Tags))
 		for i, t := range entry.Item.Tags {
-			tagParts[i] = tagSt.Render("#" + t)
+			if selected {
+				tagParts[i] = tagSt.Background(selBg).Render("#" + t)
+			} else {
+				tagParts[i] = tagSt.Render("#" + t)
+			}
 		}
-		row += "  " + strings.Join(tagParts, " ")
+		row += spacer + strings.Join(tagParts, " ")
 	}
 	return row
 }
@@ -316,17 +330,17 @@ func renderPreview(m model, width, maxHeight int) string {
 		} else {
 			typeVal = typeBadgeTextSt.Render(string(entry.Item.Type))
 		}
-		rows = append(rows, label("type", typeVal))
+		rows = append(rows, label("Type", typeVal))
 
 		if !entry.Item.Modified.IsZero() {
-			rows = append(rows, label("modified", entry.Item.Modified.Format("2006-01-02 15:04")))
+			rows = append(rows, label("Modified", entry.Item.Modified.Format("2006-01-02 15:04")))
 		}
 		if len(entry.Item.Tags) > 0 {
 			tagParts := make([]string, len(entry.Item.Tags))
 			for i, t := range entry.Item.Tags {
 				tagParts[i] = tagSt.Render("#" + t)
 			}
-			rows = append(rows, label("tags", strings.Join(tagParts, " ")))
+			rows = append(rows, label("Tags", strings.Join(tagParts, " ")))
 		}
 
 		if entry.Item.Type == storage.TypeBinary {
@@ -336,7 +350,7 @@ func renderPreview(m model, width, maxHeight int) string {
 			}
 		} else {
 			rows = append(rows, strings.Repeat(" ", inner))
-			rows = append(rows, padRight(previewLabelSt.Render("content (read-only)"), inner))
+			rows = append(rows, padRight(previewLabelSt.Render("Content (read-only):"), inner))
 			content := strings.TrimRight(entry.Item.Content.Text, "\n")
 			if content == "" {
 				rows = append(rows, padRight(inactiveSt.Render("(empty text item)"), inner))
@@ -468,14 +482,6 @@ func truncate(s string, width int) string {
 		s = s[size:]
 	}
 	return b.String() + ellipsis
-}
-
-func joinBoundedLines(lines []string, width int) string {
-	bounded := make([]string, 0, len(lines))
-	for _, line := range lines {
-		bounded = append(bounded, truncate(line, width))
-	}
-	return strings.Join(bounded, "\n")
 }
 
 func limitLines(s string, max int) string {
