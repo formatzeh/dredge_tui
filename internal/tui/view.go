@@ -114,7 +114,7 @@ func (m model) View() string {
 	}
 	bodyHeight := -1
 	if m.height > 0 {
-		bodyHeight = m.height - 4
+		bodyHeight = m.height - 7 // header(1) + search_box(3) + status(1) + sep+help(2)
 		if bodyHeight < 0 {
 			bodyHeight = 0
 		}
@@ -122,7 +122,7 @@ func (m model) View() string {
 
 	sections := []string{
 		truncate(renderHeader(), width),
-		truncate(renderSearchLine(m), width),
+		renderSearchLine(m, width),
 	}
 	if body := renderBody(m, width, bodyHeight); body != "" {
 		sections = append(sections, body)
@@ -137,17 +137,19 @@ func (m model) View() string {
 }
 
 func renderHeader() string {
-	return headerTitleSt.Render("dredge") + " vault browser"
+	return headerTitleSt.Render("dredge") + headerSubSt.Render(" vault browser")
 }
 
-func renderSearchLine(m model) string {
+func renderSearchLine(m model, width int) string {
+	var inner string
 	if m.searchMode {
-		return m.input.View()
+		inner = m.input.View()
+	} else if m.query != "" {
+		inner = searchPromptSt.Render("/") + " " + m.query
+	} else {
+		inner = searchPromptSt.Render("/") + " " + inactiveSt.Render("press / to search")
 	}
-	if m.query != "" {
-		return "Search: " + m.query
-	}
-	return "Search: press / to focus"
+	return renderPane(padRight(inner, width-2), "", width)
 }
 
 func renderBody(m model, width, maxHeight int) string {
@@ -298,23 +300,43 @@ func renderBinaryMetadata(item *storage.Item) []string {
 }
 
 func renderStatus(m model, width int) string {
-	if m.confirmDelete {
-		entry, ok := m.selectedEntry()
-		if ok {
-			return truncate(fmt.Sprintf("Status: Delete %s? y to confirm, esc to cancel", entry.ID), width)
+	var dot, msg string
+	switch {
+	case m.confirmDelete:
+		dot = dotConfirmSt.Render("●")
+		if entry, ok := m.selectedEntry(); ok {
+			msg = fmt.Sprintf("Delete %s? y to confirm, esc to cancel", entry.ID)
+		}
+	case m.err != nil:
+		dot = dotErrorSt.Render("●")
+		msg = m.err.Error()
+	default:
+		dot = dotReadySt.Render("●")
+		if m.status != "" {
+			msg = m.status
+		} else {
+			msg = "ready"
 		}
 	}
-	if m.err != nil {
-		return truncate("Error: "+m.err.Error(), width)
-	}
-	if m.status != "" {
-		return truncate("Status: "+m.status, width)
-	}
-	return truncate("Status: ready", width)
+	return truncate(dot+" "+msg, width)
 }
 
 func renderHelp(width int) string {
-	return truncate("Help: / search | up/down move | enter/ctrl+e edit | ctrl+a add | ctrl+d delete | q quit", width)
+	sep := separatorSt.Render(strings.Repeat("─", width))
+
+	bindings := [][2]string{
+		{"/", "search"},
+		{"↑↓", "move"},
+		{"↵", "edit"},
+		{"^A", "add"},
+		{"^D", "delete"},
+		{"q", "quit"},
+	}
+	parts := make([]string, len(bindings))
+	for i, b := range bindings {
+		parts[i] = helpKeySt.Render(b[0]) + " " + helpDescSt.Render(b[1])
+	}
+	return sep + "\n" + truncate(strings.Join(parts, "  "), width)
 }
 
 func truncate(s string, width int) string {
